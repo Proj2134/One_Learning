@@ -1,0 +1,256 @@
+
+This file contains code snippets of key features in the One Learning application, along with explanations of how they work.
+
+============================================
+1. Firebase Authentication & User Management
+============================================
+This feature handles user sign-up and sign-in using Firebase Authentication. When a new user signs up, it also creates a corresponding employee profile in Firestore, linking the authentication record with the application's data.
+
+File: `src/lib/firebase.ts`
+
+```typescript
+// src/lib/firebase.ts
+
+// ... (Firebase initialization)
+
+export const signInWithEmail = async (email: string, password: string) => {
+  try {
+    const userCredential = await signInWithEmailAndPassword(auth, email, password);
+    return userCredential.user;
+  } catch (error: any) {
+    // ... (error handling)
+  }
+};
+
+export const signUpWithEmail = async (name: string, email: string, password: string, jobTitle: string, department: Employee['department']) => {
+  try {
+    const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+    const user = userCredential.user;
+
+    // Update user profile with display name
+    await updateProfile(user, { displayName: name });
+    
+    // Create an employee record in Firestore
+    const employeeData: Omit<Employee, 'id'> = {
+      name: name,
+      jobTitle: jobTitle,
+      department: department,
+      avatarId: `employee-${Math.floor(Math.random() * 5) + 1}`,
+    };
+    await addDoc(collection(db, 'employees'), employeeData);
+
+    return user;
+  } catch (error: any) {
+    // ... (error handling)
+  }
+};
+
+export const signOut = () => {
+  return firebaseSignOut(auth);
+};
+```
+
+========================================
+2. Firestore Data Services
+========================================
+This is the backend logic for interacting with Firestore and Firebase Storage. It includes a generic function for fetching collections, which helps to keep the code DRY (Don't Repeat Yourself). It also contains specific services for managing training modules, which handle tasks like uploading thumbnail images to Firebase Storage and then creating the corresponding document in Firestore with the image URL.
+
+File: `src/lib/services.ts`
+
+```typescript
+// src/lib/services.ts
+
+// Generic fetch function for any collection
+async function fetchCollection<T>(collectionName: string): Promise<T[]> {
+  const querySnapshot = await getDocs(collection(db, collectionName));
+  const items: T[] = querySnapshot.docs.map(doc => {
+    const data = doc.data();
+    // Convert Timestamps to ISO strings
+    Object.keys(data).forEach(key => {
+      if (data[key] instanceof Timestamp) {
+        data[key] = data[key].toDate().toISOString();
+      }
+    });
+    return { id: doc.id, ...data } as T;
+  });
+  return items;
+}
+
+// Specific fetch function using the generic helper
+export async function getTrainingModules(): Promise<TrainingModule[]> {
+    const modules = await fetchCollection<TrainingModule>('trainingModules');
+    return modules.sort((a, b) => a.title.localeCompare(b.title));
+}
+
+// Service for adding a new training module with a file upload
+export async function addTrainingModule(moduleData: Omit<TrainingModule, 'id' | 'thumbnailUrl' | 'enrolled' | 'sections' | 'enrolledUsers' | 'createdAt'>, thumbnailFile: File) {
+  const thumbnailUrl = await uploadFile(thumbnailFile, `thumbnails/${Date.now()}-${thumbnailFile.name}`);
+  const newModule = {
+    ...moduleData,
+    thumbnailUrl,
+    enrolled: 0,
+    sections: [],
+    enrolledUsers: [],
+    createdAt: Timestamp.now(),
+  };
+  const docRef = await addDoc(collection(db, 'trainingModules'), newModule);
+  return docRef.id;
+}
+
+// Generic file upload utility
+export async function uploadFile(file: File, path: string): Promise<string> {
+  const storageRef = ref(storage, path);
+  const snapshot = await uploadBytes(storageRef, file);
+  const downloadURL = await getDownloadURL(snapshot.ref);
+  return downloadURL;
+}
+```
+
+================================================
+3. Admin Panel - Content Creation (Client-Side)
+================================================
+This snippet from the Admin Page shows how the frontend captures user input from a form, interacts with the data services (`addTrainingModule`), and provides user feedback. The `handleCreateModule` function constructs the necessary data from the form, calls the server-side function to perform the database operation, and then uses the `toast` hook to show a success or error message. This pattern separates client-side state management from backend data logic.
+
+File: `src/app/admin/page.tsx`
+
+```tsx
+// src/app/admin/page.tsx
+
+const handleCreateModule = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+    if (!moduleThumbnail) {
+      toast({ title: "Error", description: "Please upload a module thumbnail.", variant: "destructive" });
+      return;
+    }
+    
+    setIsSubmitting(true);
+    try {
+      const moduleData = {
+        title: formData.get('module-title') as string,
+        description: formData.get('module-description') as string,
+        category: formData.get('module-category') as string,
+        duration: formData.get('module-duration') as string,
+        lessons: parseInt(formData.get('module-lessons') as string, 10),
+      };
+      // Calling the server action from services.ts
+      await addTrainingModule(moduleData, moduleThumbnail);
+      toast({ title: "Success", description: "Training module created." });
+      moduleFormRef.current?.reset();
+      setModuleThumbnail(null);
+      await fetchModules(); // Re-fetch data to update the UI
+    } catch (error: any) {
+      toast({ title: "Error", description: "Failed to create module.", variant: "destructive" });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+```
+
+========================================
+4. Dynamic Content Page (Training Module)
+========================================
+This page demonstrates how Next.js App Router handles dynamic routes (`/training/[id]`). It uses the `useParams` hook to get the module ID from the URL. The `useEffect` hook then triggers a data fetch for that specific module. While the data is being fetched, a skeleton loader is displayed to improve the user experience. If the module is not found, it shows a user-friendly "Not Found" message.
+
+File: `src/app/training/[id]/page.tsx`
+
+```tsx
+// src/app/training/[id]/page.tsx
+
+export default function TrainingModulePage() {
+  const params = useParams();
+  const moduleId = params.id as string;
+  const [module, setModule] = useState<TrainingModule | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (moduleId) {
+      const fetchModuleData = async () => {
+        setLoading(true);
+        try {
+            const fetchedModule = await getDocument<TrainingModule>('trainingModules', moduleId);
+            setModule(fetchedModule);
+        } catch (error) {
+            console.error("Failed to fetch module data", error);
+        } finally {
+            setLoading(false);
+        }
+      };
+      fetchModuleData();
+    }
+  }, [moduleId]);
+
+  if (loading) {
+     return (
+       // ... Skeleton loader UI
+     )
+  }
+
+  if (!module) {
+    return (
+      // ... Not found UI
+    );
+  }
+
+  return (
+    // ... JSX to render the module content
+  );
+}
+```
+
+========================================
+5. Reusable UI Components
+========================================
+The application is built with a component-based architecture using React and ShadCN UI. This `TrainingModuleCard` is an example of a reusable component that displays module information in a consistent style across the app (e.g., on the dashboard and the main training page). It receives a `module` object as a prop and renders the data in a styled `Card` component, promoting code reuse and a consistent look and feel.
+
+File: `src/components/training/training-module-card.tsx`
+
+```tsx
+// src/components/training/training-module-card.tsx
+
+import Image from 'next/image';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import type { TrainingModule } from '@/lib/data';
+import { Users, BookOpen, Clock } from 'lucide-react';
+import Link from 'next/link';
+
+type TrainingModuleCardProps = {
+  module: TrainingModule;
+};
+
+export default function TrainingModuleCard({ module }: TrainingModuleCardProps) {
+  return (
+    <Card className="flex flex-col h-full overflow-hidden transition-shadow duration-300 ease-in-out hover:shadow-xl">
+      <CardHeader className="p-0">
+        <div className="relative aspect-video">
+          <Image
+            src={module.thumbnailUrl}
+            alt={module.title}
+            fill
+            className="object-cover"
+          />
+        </div>
+      </CardHeader>
+      <CardContent className="p-4 flex-grow">
+        <Badge variant="secondary" className="mb-2 capitalize">
+          {module.category}
+        </Badge>
+        <CardTitle className="text-lg font-semibold mb-2 leading-tight">
+          {module.title}
+        </CardTitle>
+        <CardDescription className="text-sm text-muted-foreground line-clamp-3">
+          {module.description}
+        </CardDescription>
+      </CardContent>
+      <CardFooter className="p-4 pt-0 flex flex-col items-start gap-4">
+        {/* ... (duration, lessons, enrolled stats) */}
+        <Button className="w-full" asChild>
+          <Link href={`/training/${module.id}`}>Start Module</Link>
+        </Button>
+      </CardFooter>
+    </Card>
+  );
+}
+```

@@ -1,0 +1,100 @@
+{
+  "placeholderImages": [
+    {
+      "id": "training-1",
+      "description": "Team collaborating in a modern office",
+      "imageUrl": "https://picsum.photos/seed/1/600/400",
+      "imageHint": "team collaboration"
+    },
+    {
+      "id": "training-2",
+      "description": "Customer service representative smiling with a headset on",
+      "imageUrl": "https://picsum.photos/seed/2/600/400",
+      "imageHint": "customer service"
+    },
+    {
+      "id": "training-3",
+      "description": "Close-up of code on a computer screen",
+      "imageUrl": "https://picsum.photos/seed/3/600/400",
+      "imageHint": "code programming"
+    },
+    {
+      "id": "training-4",
+      "description": "Two people shaking hands in a business meeting",
+      "imageUrl": "https://picsum.photos/seed/4/600/400",
+      "imageHint": "business handshake"
+    },
+    {
+      "id": "training-5",
+      "description": "Cell tower with a blue sky background",
+      "imageUrl": "https://picsum.photos/seed/5/600/400",
+      "imageHint": "cell tower"
+    },
+    {
+      "id": "training-6",
+      "description": "A person giving a presentation to a group of colleagues",
+      "imageUrl": "https://picsum.photos/seed/6/600/400",
+      "imageHint": "business presentation"
+    },
+    {
+      "id": "training-7",
+      "description": "A field technician wearing a hard hat and safety vest",
+      "imageUrl": "https://picsum.photos/seed/7/600/400",
+      "imageHint": "field technician"
+    },
+    {
+      "id": "training-8",
+      "description": "A support agent calmly talking to a customer",
+      "imageUrl": "https://picsum.photos/seed/8/600/400",
+      "imageHint": "customer support"
+    },
+    {
+      "id": "training-9",
+      "description": "A server room with network switches and cables",
+      "imageUrl": "https://picsum.photos/seed/9/600/400",
+      "imageHint": "server room"
+    },
+    {
+      "id": "training-10",
+      "description": "Abstract visualization of a 5G network",
+      "imageUrl": "https://picsum.photos/seed/10/600/400",
+      "imageHint": "5G network"
+    },
+    {
+      "id": "employee-1",
+      "description": "Portrait of a smiling man",
+      "imageUrl": "https://picsum.photos/seed/101/200/200",
+      "imageHint": "man portrait"
+    },
+    {
+      "id": "employee-2",
+      "description": "Portrait of a smiling woman",
+      "imageUrl": "https://picsum.photos/seed/102/200/200",
+      "imageHint": "woman portrait"
+    },
+    {
+      "id": "employee-3",
+      "description": "Portrait of a man with glasses",
+      "imageUrl": "https://picsum.photos/seed/103/200/200",
+      "imageHint": "man glasses"
+    },
+    {
+      "id": "employee-4",
+      "description": "Portrait of a woman in a business setting",
+      "imageUrl": "https://picsum.photos/seed/104/200/200",
+      "imageHint": "business woman"
+    },
+    {
+      "id": "employee-5",
+      "description": "Portrait of a smiling person",
+      "imageUrl": "https://picsum.photos/seed/105/200/200",
+      "imageHint": "person portrait"
+    },
+    {
+      "id": "user-avatar",
+      "description": "Avatar for the current user",
+      "imageUrl": "https://picsum.photos/seed/user-avatar/100/100",
+      "imageHint": "woman smiling"
+    }
+  ]
+}
