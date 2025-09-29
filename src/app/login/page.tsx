@@ -182,14 +182,14 @@ export default function LoginPage() {
                 {isSignUp ? 'Sign in' : 'Sign up'}
               </a>
             </div>
-            {!isSignUp && (
+            /* {!isSignUp && (
                 <Link
                     href="#"
                     className="underline text-xs"
                 >
                     Forgot your password?
                 </Link>
-            )}
+            )} */
           </div>
         </div>
       </div>
